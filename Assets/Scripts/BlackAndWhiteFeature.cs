@@ -47,7 +47,6 @@ namespace Assets.Scripts
                 RTHandle cameraTarget = renderingData.cameraData.renderer.cameraColorTargetHandle;
                 if (cameraTarget == null || cameraTarget.rt == null)
                 {
-                    Debug.LogError(1);
                     return;
                 }
                 
