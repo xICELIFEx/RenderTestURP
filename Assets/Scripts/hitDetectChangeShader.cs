@@ -1,11 +1,12 @@
 ﻿using UnityEngine;
+using System.Collections;
  
 public class hitDetectChangeShader : MonoBehaviour {
 
 	// Use this for initialization
 	private Shader outlineShader;
 	void Start () {
-		outlineShader = Shader.Find ("ShaderDev/12Outline");
+		outlineShader = Shader.Find ("Temp/11Outline");
 	}
 	
 	// Update is called once per frame
@@ -23,11 +24,11 @@ public class hitDetectChangeShader : MonoBehaviour {
 				{
 					GameObject childObj = parent.GetChild(i).gameObject;
 					childObj.GetComponent<rotateObj>().rotation.x = 0;
-					childObj.GetComponent<Renderer>().sharedMaterial.shader = Shader.Find("Universal Render Pipeline/Lit");
+					childObj.GetComponent<Renderer>().sharedMaterial.shader = Shader.Find ("Standard");
 				}
 				GameObject gameObj = hit.collider.gameObject;
 				Material mat = gameObj.GetComponent<Renderer>().material;
-				gameObj.GetComponent<rotateObj>().rotation.x = 0.2f;
+				gameObj.GetComponent<rotateObj>().rotation.x = 2.2f;
 				mat.shader = outlineShader;
 				mat.SetFloat("_Outline", 0.1f);
 				//mat.SetColor("_OutlineColor", mat.GetColor("_Color"));
