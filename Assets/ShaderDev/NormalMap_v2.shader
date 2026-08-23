@@ -1,5 +1,3 @@
-// Upgrade NOTE: replaced 'mul(UNITY_MATRIX_MVP,*)' with 'UnityObjectToClipPos(*)'
-
 Shader "ShaderDev/11NormalMap_v2"
 {
     Properties
@@ -18,18 +16,25 @@ Shader "ShaderDev/11NormalMap_v2"
         {
             Blend SrcAlpha OneMinusSrcAlpha
             
-            CGPROGRAM
+            HLSLPROGRAM
 
             #pragma vertex vert
             #pragma fragment frag
-            #pragma shader_feature _USENORMAL_OFF _USENORMAL_ON
-            #include "CVGLighting.cginc" 
+            #pragma shader_feature _USENORMAL_ON _USENORMAL_OFF
             
-            uniform half4 _Color;
-            uniform sampler2D _MainTex;
-            uniform float4 _MainTex_ST;
-            uniform sampler2D _NormalMap;
-            uniform float4 _NormalMap_ST;
+            #include "CVGLighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+            TEXTURE2D(_NormalMap);
+            SAMPLER(sampler_NormalMap);
+            
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Color;
+                float4 _MainTex_ST;
+                float4 _NormalMap_ST;
+            CBUFFER_END
             
             struct vertexInput
             {
@@ -57,7 +62,7 @@ Shader "ShaderDev/11NormalMap_v2"
             vertexOutput vert(vertexInput v)
             {
                 vertexOutput o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = TransformObjectToHClip(v.vertex);
                 o.texcoord.xy = (v.texcoord.xy * _MainTex_ST.xy + _MainTex_ST.zw);
                 o.normalWorld = normalize(mul(v.normal, unity_WorldToObject));
                 
@@ -74,15 +79,14 @@ Shader "ShaderDev/11NormalMap_v2"
             half4 frag(vertexOutput i) : COLOR
             {
                 #if _USENORMAL_ON
-                    float3 worldNormalAtPixel = WorldNormalFromNormalMap(_NormalMap, i.normalTexCoord, i.tangentWorld.xyz, i.binormalWorld.xyz, i.normalWorld.xyz);
+                    float3 worldNormalAtPixel = WorldNormalFromNormalMap(_NormalMap, sampler_NormalMap, i.normalTexCoord, i.tangentWorld.xyz, i.binormalWorld.xyz, i.normalWorld.xyz);
                     return float4(worldNormalAtPixel,1.0);
-                    //return tex2D(_MainTex, i.texcoord)*_Color;
                 #else
                     return float4(i.normalWorld.xyz, 1.0);
                 #endif
             }
             
-            ENDCG
+            ENDHLSL
         }
     }
 }

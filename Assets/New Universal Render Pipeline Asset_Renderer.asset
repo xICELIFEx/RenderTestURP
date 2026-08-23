@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1b9dd2847c543e3b4110d53432287bb, type: 3}
   m_Name: BlackAndWhiteFeature
   m_EditorClassIdentifier: 
-  m_Active: 1
+  m_Active: 0
   settings:
     bwShader: {fileID: 4800000, guid: ec3f1cc3e1b0efb4c9dd572219c2133c, type: 3}
     intensity: 1

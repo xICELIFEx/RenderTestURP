@@ -1,5 +1,3 @@
-// Upgrade NOTE: replaced 'mul(UNITY_MATRIX_MVP,*)' with 'UnityObjectToClipPos(*)'
-
 Shader "ShaderDev/11NormalMap"
 {
     Properties
@@ -17,16 +15,23 @@ Shader "ShaderDev/11NormalMap"
         {
             Blend SrcAlpha OneMinusSrcAlpha
             
-            CGPROGRAM
+            HLSLPROGRAM
 
             #pragma vertex vert
             #pragma fragment frag
 
-            uniform half4 _Color;
-            uniform sampler2D _MainTex;
-            uniform float4 _MainTex_ST;
-            uniform sampler2D _NormalMap;
-            uniform float4 _NormalMap_ST;
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+            TEXTURE2D(_NormalMap);
+            SAMPLER(sampler_NormalMap);
+                        
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Color;
+                float4 _MainTex_ST;
+                float4 _NormalMap_ST;
+            CBUFFER_END
             
             struct vertexInput
             {
@@ -67,7 +72,7 @@ Shader "ShaderDev/11NormalMap"
             vertexOutput vert(vertexInput v)
             {
                 vertexOutput o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = TransformObjectToHClip(v.vertex);
                 o.texcoord.xy = (v.texcoord.xy * _MainTex_ST.xy + _MainTex_ST.zw);
                 o.normalTexCoord.xy = (v.texcoord.xy * _NormalMap_ST.xy + _NormalMap_ST.zw);
                 
@@ -82,18 +87,17 @@ Shader "ShaderDev/11NormalMap"
             half4 frag(vertexOutput i) : COLOR
             {
                 // Color at Pixel which we read from Tangent space normal map 
-                float4 colorAtPixel = tex2D(_NormalMap, i.normalTexCoord);
+                float4 colorAtPixel = SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, i.normalTexCoord);
                 // Normal value converted from color value 
-                fixed3 normalAtPixel = normalFromColor(colorAtPixel);
+                half3 normalAtPixel = normalFromColor(colorAtPixel);
                 // Compose TBN matrix
                 float3x3 TBNWorld = float3x3(i.tangentWorld.xyz, i.binormalWorld.xyz, i.normalWorld.xyz);
                 float3 worldNormalAtPixel = normalize(mul(normalAtPixel, TBNWorld));
                 
                 return float4(worldNormalAtPixel,1.0);
-                //return tex2D(_MainTex, i.texcoord)*_Color;
             }
             
-            ENDCG
+            ENDHLSL
         }
     }
 }

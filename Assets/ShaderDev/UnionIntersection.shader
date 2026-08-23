@@ -1,5 +1,3 @@
-// Upgrade NOTE: replaced 'mul(UNITY_MATRIX_MVP,*)' with 'UnityObjectToClipPos(*)'
-
 Shader "ShaderDev/05UnionIntersection"
 {
     Properties
@@ -24,12 +22,18 @@ Shader "ShaderDev/05UnionIntersection"
             #pragma vertex vert
             #pragma fragment frag
 
-            uniform half4 _Color;
-            uniform sampler2D _MainTex;
-            uniform float4 _MainTex_ST;
-            uniform float _Start;
-            uniform float _Width;
-            uniform bool _IsUnion;
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+            
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Color;
+                float4 _MainTex_ST;
+                float _Start;
+                float _Width;
+                bool _IsUnion;
+            CBUFFER_END
             
             struct vertexInput
             {
@@ -71,7 +75,7 @@ Shader "ShaderDev/05UnionIntersection"
             
             half4 frag(vertexOutput i) : COLOR
             {
-                float4 col = tex2D(_MainTex, i.texcoord)*_Color;
+                float4 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.texcoord)*_Color;
                 if (_IsUnion)
                 {
                     col.a = drawLineUnion(i.texcoord, _Start, _Start + _Width);    

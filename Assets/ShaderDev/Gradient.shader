@@ -1,5 +1,3 @@
-// Upgrade NOTE: replaced 'mul(UNITY_MATRIX_MVP,*)' with 'UnityObjectToClipPos(*)'
-
 Shader "ShaderDev/02Gradient"
 {
     Properties
@@ -16,14 +14,20 @@ Shader "ShaderDev/02Gradient"
         {
             Blend SrcAlpha OneMinusSrcAlpha
             
-            CGPROGRAM
+            HLSLPROGRAM
 
             #pragma vertex vert
             #pragma fragment frag
 
-            uniform half4 _Color;
-            uniform sampler2D _MainTex;
-            uniform float4 _MainTex_ST;
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+            
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Color;
+                float4 _MainTex_ST;
+            CBUFFER_END
             
             struct vertexInput
             {
@@ -40,19 +44,19 @@ Shader "ShaderDev/02Gradient"
             vertexOutput vert(vertexInput v)
             {
                 vertexOutput o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = TransformObjectToHClip(v.vertex);
                 o.texcoord.xy = (v.texcoord.xy * _MainTex_ST.xy + _MainTex_ST.zw);
                 return o;
             }
 
             half4 frag(vertexOutput i) : COLOR
             {
-                float4 col = tex2D(_MainTex, i.texcoord)*_Color;
+                float4 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.texcoord)*_Color;
                 col.a = i.texcoord.x;
                 return col;
             }
             
-            ENDCG
+            ENDHLSL
         }
     }
 }

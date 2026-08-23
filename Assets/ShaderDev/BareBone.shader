@@ -1,5 +1,3 @@
-// Upgrade NOTE: replaced 'mul(UNITY_MATRIX_MVP,*)' with 'UnityObjectToClipPos(*)'
-
 Shader "ShaderDev/BareBone"
 {
     Properties
@@ -23,7 +21,7 @@ Shader "ShaderDev/BareBone"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             
             CBUFFER_START(UnityPerMaterial)
-                uniform half4 _Color;
+                half4 _Color;
             CBUFFER_END
             
             struct vertexInput

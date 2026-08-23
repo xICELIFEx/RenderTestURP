@@ -1,5 +1,3 @@
-// Upgrade NOTE: replaced 'mul(UNITY_MATRIX_MVP,*)' with 'UnityObjectToClipPos(*)'
-
 Shader "ShaderDev/10VertAnimNormal"
 {
     Properties
@@ -19,17 +17,23 @@ Shader "ShaderDev/10VertAnimNormal"
         {
             Blend SrcAlpha OneMinusSrcAlpha
             
-            CGPROGRAM
+            HLSLPROGRAM
 
             #pragma vertex vert
             #pragma fragment frag
 
-            uniform half4 _Color;
-            uniform sampler2D _MainTex;
-            uniform float4 _MainTex_ST;
-            uniform float _Frequency;
-            uniform float _Amplitude;
-            uniform float _Speed;
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+            
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Color;
+                float4 _MainTex_ST;
+                float _Frequency;
+                float _Amplitude;
+                float _Speed;
+            CBUFFER_END
             
             struct vertexInput
             {
@@ -60,19 +64,18 @@ Shader "ShaderDev/10VertAnimNormal"
             {
                 vertexOutput o;
                 v.vertex = vertexAnimNormal(v.vertex, v.normal, v.texcoord);
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = TransformObjectToHClip(v.vertex);
                 o.texcoord.xy = (v.texcoord.xy * _MainTex_ST.xy + _MainTex_ST.zw);
                 return o;
             }
             
             half4 frag(vertexOutput i) : COLOR
             {
-                float4 col = tex2D(_MainTex, i.texcoord)*_Color;
-                // col.a = drawCircleAnimate(i.texcoord, float3(_XOffset, _YOffset, _Radius), _Feather);
+                float4 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.texcoord)*_Color;
                 return col;
             }
             
-            ENDCG
+            ENDHLSL
         }
     }
 }
