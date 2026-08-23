@@ -10,7 +10,7 @@ Shader "ShaderDev/11NormalMap_v2"
     
     Subshader
     {
-        Tags { "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" }
+        Tags { "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline"}
         
         Pass
         {

@@ -1,5 +1,3 @@
-// Upgrade NOTE: replaced 'mul(UNITY_MATRIX_MVP,*)' with 'UnityObjectToClipPos(*)'
-
 Shader "ShaderDev/13Lighting_diffuse"
 {
     Properties
@@ -14,29 +12,36 @@ Shader "ShaderDev/13Lighting_diffuse"
     
     Subshader
     {
-        Tags {"LightMode" = "ForwardBase" "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" }
+        Tags {"LightMode" = "UniversalForward" "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline"}
         
         Pass
         {
             Blend SrcAlpha OneMinusSrcAlpha
             
-            CGPROGRAM
+            HLSLPROGRAM
 
             #pragma vertex vert
             #pragma fragment frag
             #pragma shader_feature _USENORMAL_OFF _USENORMAL_ON
             #pragma shader_feature _LIGHTING_OFF _LIGHTING_VERT _LIGHTING_FRAG
-            #include "CVGLighting.cginc" 
             
-            uniform half4 _Color;
-            uniform sampler2D _MainTex;
-            uniform float4 _MainTex_ST;
+            #include "CVGLighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             
-            uniform sampler2D _NormalMap;
-            uniform float4 _NormalMap_ST;
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
             
-            uniform float _Diffuse;
-            uniform float4 _LightColor0;
+            TEXTURE2D(_NormalMap);
+            SAMPLER(sampler_NormalMap);
+            
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Color;
+                float4 _MainTex_ST;
+                float4 _NormalMap_ST;
+                float _Diffuse;
+                // float4 _LightColor0;
+            CBUFFER_END
             
             struct vertexInput
             {
@@ -73,20 +78,21 @@ Shader "ShaderDev/13Lighting_diffuse"
             vertexOutput vert(vertexInput v)
             {
                 vertexOutput o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = TransformObjectToHClip(v.vertex);
                 o.texcoord.xy = (v.texcoord.xy * _MainTex_ST.xy + _MainTex_ST.zw);
-                o.normalWorld = float4(normalize(mul(normalize(v.normal.xyz), (float3x3)unity_WorldToObject)), v.normal.w);
+                o.normalWorld = float4(normalize(mul(normalize(v.normal.xyz), (float3x3)GetWorldToObjectMatrix())), v.normal.w);
                 
                 #if _USENORMAL_ON
                     // World Space T, B, N values
                     o.normalTexCoord.xy = (v.texcoord.xy * _NormalMap_ST.xy + _NormalMap_ST.zw);
-                    o.tangentWorld = float4(normalize(mul((float3x3)unity_ObjectToWorld, v.tangent.xyz)), v.tangent.w);
+                    o.tangentWorld = float4(normalize(mul((float3x3)GetObjectToWorldMatrix(), v.tangent.xyz)), v.tangent.w);
                     o.binormalWorld = normalize(cross(o.normalWorld.xyz, o.tangentWorld.xyz) * v.tangent.w);
                 #endif
                 
                 #if _LIGHTING_VERT
-                    float3 lightDir = normalize(_WorldSpaceLightPos0.xyz);
-                    float3 lightColor = _LightColor0.xyz;
+                    Light mainLight = GetMainLight();
+                    float3 lightDir = normalize(mainLight.direction);
+                    float3 lightColor = mainLight.color;
                     float attenuation = 1;
                     o.surfaceColor = float4(DiffuseLambert(o.normalWorld, lightDir, lightColor, _Diffuse, attenuation), 1.0);
                 #endif
@@ -94,20 +100,18 @@ Shader "ShaderDev/13Lighting_diffuse"
                 return o;
             }
             
-            half4 frag(vertexOutput i) : COLOR
+            half4 frag(vertexOutput i) : SV_Target
             {
                 #if _USENORMAL_ON
-                    float3 worldNormalAtPixel = WorldNormalFromNormalMap(_NormalMap, i.normalTexCoord, i.tangentWorld.xyz, i.binormalWorld.xyz, i.normalWorld.xyz);
-                    // return float4(worldNormalAtPixel,1.0);
-                    //return tex2D(_MainTex, i.texcoord)*_Color;
+                    float3 worldNormalAtPixel = WorldNormalFromNormalMap(_NormalMap, sampler_NormalMap, i.normalTexCoord, i.tangentWorld.xyz, i.binormalWorld.xyz, i.normalWorld.xyz);
                 #else
                     float3 worldNormalAtPixel = i.normalWorld.xyz;
-                    // return float4(i.normalWorld.xyz, 1.0);
                 #endif
                 
                 #if _LIGHTING_FRAG
-                    float3 lightDir = normalize(_WorldSpaceLightPos0.xyz);
-                    float3 lightColor = _LightColor0.xyz;
+                    Light mainLight = GetMainLight();
+                    float3 lightDir = normalize(mainLight.direction);
+                    float3 lightColor = mainLight.color;
                     float attenuation = 1;
                     return float4(DiffuseLambert(worldNormalAtPixel, lightDir, lightColor, _Diffuse, attenuation), 1.0);
                 #elif _LIGHTING_VERT
@@ -117,7 +121,7 @@ Shader "ShaderDev/13Lighting_diffuse"
                 #endif
             }
             
-            ENDCG
+            ENDHLSL
         }
     }
 }

@@ -11,7 +11,7 @@ Shader "ShaderDev/05UnionIntersection"
     
     Subshader
     {
-        Tags { "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" }
+        Tags { "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline"}
         
         Pass
         {
