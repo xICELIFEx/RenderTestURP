@@ -8,10 +8,11 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: statueIBLReflMat
-  m_Shader: {fileID: 4800000, guid: 717cd517308f4734895ad5081054ab7b, type: 3}
+  m_Shader: {fileID: 4800000, guid: a085aced20116d54ea0ab2a6b75ee0df, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - _AMBIENTMODE_ON
   - _IBLMODE_REFL
   - _LIGHTING_FRAG
   - _USENORMAL_ON
@@ -82,13 +83,14 @@ Material:
     m_Ints: []
     m_Floats:
     - _AmbientFactor: 1
-    - _AmbientMode: 0
+    - _AmbientMode: 1
     - _BumpScale: 1
     - _Cutoff: 0.5
     - _Detail: 1
     - _DetailNormalMapScale: 1
     - _Diffuse: 1
     - _DstBlend: 0
+    - _Exposure: 1
     - _Glossiness: 0.5
     - _IBLMode: 1
     - _Lighting: 2
@@ -98,6 +100,8 @@ Material:
     - _Parallax: 0.02
     - _ReflectionExposure: 1.56
     - _ReflectionFactor: 1
+    - _RefractionFactor: 1
+    - _RefractiveIndex: 1
     - _SpecularFactor: 1
     - _SpecularPower: 100
     - _SrcBlend: 1

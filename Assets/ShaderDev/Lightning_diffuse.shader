@@ -12,7 +12,7 @@ Shader "ShaderDev/13Lighting_diffuse"
     
     Subshader
     {
-        Tags {"LightMode" = "UniversalForward" "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline"}
+        Tags { "LightMode" = "UniversalForward" "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
         
         Pass
         {

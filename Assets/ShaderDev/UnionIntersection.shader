@@ -50,7 +50,7 @@ Shader "ShaderDev/05UnionIntersection"
             vertexOutput vert(vertexInput v)
             {
                 vertexOutput o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = TransformObjectToHClip(v.vertex);
                 o.texcoord.xy = (v.texcoord.xy * _MainTex_ST.xy + _MainTex_ST.zw);
                 return o;
             }

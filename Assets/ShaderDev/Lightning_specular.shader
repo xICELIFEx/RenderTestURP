@@ -1,5 +1,3 @@
-// Upgrade NOTE: replaced 'mul(UNITY_MATRIX_MVP,*)' with 'UnityObjectToClipPos(*)'
-
 Shader "ShaderDev/14Lighting_specular"
 {
     Properties
@@ -17,36 +15,40 @@ Shader "ShaderDev/14Lighting_specular"
     
     Subshader
     {
-        Tags { "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" }
+        Tags { "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline"}
         
         Pass
         {
-            Tags { "LightMode" = "ForwardBase" }
+            Tags { "LightMode" = "UniversalForward" }
             
             Blend SrcAlpha OneMinusSrcAlpha
             
-            CGPROGRAM
+            HLSLPROGRAM
 
             #pragma vertex vert
             #pragma fragment frag
-            #pragma shader_feature _USENORMAL_ON _USENORMAL_OFF 
-            #pragma shader_feature _LIGHTING_VERT _LIGHTING_FRAG _LIGHTING_OFF  
-            #include "CVGLighting.cginc" 
+            #pragma shader_feature _USENORMAL_OFF _USENORMAL_ON
+            #pragma shader_feature _LIGHTING_OFF _LIGHTING_VERT _LIGHTING_FRAG 
             
-            uniform half4 _Color;
-            uniform sampler2D _MainTex;
-            uniform float4 _MainTex_ST;
+            #include "CVGLighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl" 
             
-            uniform sampler2D _NormalMap;
-            uniform float4 _NormalMap_ST;
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+            TEXTURE2D(_NormalMap);
+            SAMPLER(sampler_NormalMap);
+            TEXTURE2D(_SpecularMap);
+            SAMPLER(sampler_SpecularMap);
             
-            uniform float _Diffuse;
-            uniform float4 _LightColor0;
-            
-            uniform sampler2D _SpecularMap;
-            
-            uniform float _SpecularFactor;
-            uniform float _SpecularPower;
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Color;
+                float4 _MainTex_ST;
+                float4 _NormalMap_ST;
+                float _Diffuse;
+                float _SpecularFactor;
+                float _SpecularPower;
+            CBUFFER_END
             
             struct vertexInput
             {
@@ -78,26 +80,27 @@ Shader "ShaderDev/14Lighting_specular"
             vertexOutput vert(vertexInput v)
             {
                 vertexOutput o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = TransformObjectToHClip(v.vertex);
                 o.texcoord.xy = (v.texcoord.xy * _MainTex_ST.xy + _MainTex_ST.zw);
-                o.normalWorld = float4(normalize(mul(normalize(v.normal.xyz), (float3x3)unity_WorldToObject)),v.normal.w);
-                o.posWorld = mul(unity_ObjectToWorld, v.vertex);
+                o.normalWorld = float4(normalize(mul(normalize(v.normal.xyz), (float3x3)GetWorldToObjectMatrix())),v.normal.w);
+                o.posWorld = mul(GetObjectToWorldMatrix(), v.vertex);
                 
                 #if _USENORMAL_ON
                     // World Space T, B, N values
                     o.normalTexCoord.xy = (v.texcoord.xy * _NormalMap_ST.xy + _NormalMap_ST.zw);
-                    o.tangentWorld = float4(normalize(mul((float3x3)unity_ObjectToWorld, v.tangent.xyz)),v.tangent.w);
+                    o.tangentWorld = float4(normalize(mul((float3x3)GetObjectToWorldMatrix(), v.tangent.xyz)),v.tangent.w);
                     o.binormalWorld = normalize(cross(o.normalWorld, o.tangentWorld) * v.tangent.w);
                 #endif
                 
                 #if _LIGHTING_VERT
-                    float3 lightDir = normalize(_WorldSpaceLightPos0.xyz);
-                    float3 lightColor = _LightColor0.xyz;
+                    Light mainLight = GetMainLight();
+                    float3 lightDir = normalize(mainLight.direction);
+                    float3 lightColor = mainLight.color;
                     float attenuation = 1;
-                    float3 diffuseColor = DiffuseLambert(o.normalWorld, lightDir, lightColor, _Diffuse, attenuation);
+                    float3 diffuseColor = DiffuseLambert(o.normalWorld.xyz, lightDir, lightColor, _Diffuse, attenuation);
                 
-                    float4 specularMap = tex2Dlod(_SpecularMap, float4(o.texcoord.xy,0.0,0.0));
-                    float3 worldSpaceViewDir = normalize(_WorldSpaceCameraPos - o.posWorld);
+                    float4 specularMap = SAMPLE_TEXTURE2D_LOD(_SpecularMap, sampler_SpecularMap, float4(o.texcoord.xy,0.0,0.0), 0);
+                    float3 worldSpaceViewDir = normalize(_WorldSpaceCameraPos - o.posWorld.xyz);
                     float3 specularColor = SpecularBlinnPhong(o.normalWorld.xyz, lightDir, worldSpaceViewDir, specularMap.rgb, _SpecularFactor, attenuation, _SpecularPower);
                     o.surfaceColor = float4(diffuseColor + specularColor, 1.0);
                 #endif
@@ -105,24 +108,24 @@ Shader "ShaderDev/14Lighting_specular"
                 return o;
             }
             
-            half4 frag(vertexOutput i) : COLOR
+            half4 frag(vertexOutput i) : SV_Target
             {
                 #if _USENORMAL_ON
-                    float3 worldNormalAtPixel = WorldNormalFromNormalMap(_NormalMap, i.normalTexCoord.xy, i.tangentWorld.xyz, i.binormalWorld.xyz, i.normalWorld.xyz);
+                    float3 worldNormalAtPixel = WorldNormalFromNormalMap(_NormalMap, sampler_NormalMap, i.normalTexCoord.xy, i.tangentWorld.xyz, i.binormalWorld.xyz, i.normalWorld.xyz);
                 #else
                     float3 worldNormalAtPixel = i.normalWorld.xyz;
-                    // return float4(i.normalWorld.xyz, 1.0);
                 #endif
                 
                 #if _LIGHTING_FRAG
-                    float3 lightDir = normalize(_WorldSpaceLightPos0.xyz);
-                    float3 lightColor = _LightColor0.xyz;
+                    Light mainLight = GetMainLight();
+                    float3 lightDir = normalize(mainLight.direction);
+                    float3 lightColor = mainLight.color;
                     float attenuation = 1;
-                    float3 diffuseColor = DiffuseLambertL(worldNormalAtPixel, lightDir, lightColor, _Diffuse, attenuation);
+                    float3 diffuseColor = DiffuseLambert(worldNormalAtPixel, lightDir, lightColor, _Diffuse, attenuation);
                 
-                    float4 specularMap = tex2D(_SpecularMap, i.texcoord.xy);
+                    float4 specularMap = SAMPLE_TEXTURE2D(_SpecularMap, sampler_SpecularMap, i.texcoord.xy);
                     float3 worldSpaceViewDir = normalize(_WorldSpaceCameraPos - i.posWorld);
-                    float3 specularColor = SpecularBlinnPhongL(worldNormalAtPixel, lightDir, worldSpaceViewDir, specularMap.rgb, _SpecularFactor, attenuation, _SpecularPower);
+                    float3 specularColor = SpecularBlinnPhong(worldNormalAtPixel, lightDir, worldSpaceViewDir, specularMap.rgb, _SpecularFactor, attenuation, _SpecularPower);
                     return float4(diffuseColor + specularColor, 1.0);
                 #elif _LIGHTING_VERT
                     return i.surfaceColor;
@@ -131,7 +134,7 @@ Shader "ShaderDev/14Lighting_specular"
                 #endif
             }
             
-            ENDCG
+            ENDHLSL
         }
     }
 }
