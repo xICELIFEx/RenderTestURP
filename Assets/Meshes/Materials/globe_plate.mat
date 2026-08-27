@@ -84,7 +84,6 @@ Material:
     - _DetailNormalMapScale: 1
     - _Diffuse: 1
     - _DstBlend: 0
-    - _Exposure: 1
     - _Glossiness: 0.5
     - _IBLMode: 0
     - _Lighting: 2
@@ -94,8 +93,6 @@ Material:
     - _Parallax: 0.02
     - _ReflectionExposure: 1
     - _ReflectionFactor: 1
-    - _RefractionFactor: 1
-    - _RefractiveIndex: 1
     - _SpecularFactor: 1
     - _SpecularPower: 100
     - _SrcBlend: 1
